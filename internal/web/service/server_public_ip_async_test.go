@@ -23,6 +23,7 @@ import (
 func TestStatusSampleDoesNotWaitOnPublicIPLookup(t *testing.T) {
 	dbDir := t.TempDir()
 	t.Setenv("XUI_DB_FOLDER", dbDir)
+	t.Setenv("XUI_ENABLE_PUBLIC_IP_DISCOVERY", "1")
 	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
 
 	release := make(chan struct{})
@@ -61,6 +62,19 @@ func TestStatusSampleDoesNotWaitOnPublicIPLookup(t *testing.T) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
+}
+
+func TestPublicIPDiscoveryRequiresExplicitOptIn(t *testing.T) {
+	dbDir := t.TempDir()
+	t.Setenv("XUI_DB_FOLDER", dbDir)
+	t.Setenv("XUI_ENABLE_PUBLIC_IP_DISCOVERY", "")
+	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
+
+	svc := &ServerService{}
+	if done := svc.resolvePublicIPsInBackground(); done != nil {
+		t.Fatal("automatic public IP discovery started without opt-in")
+	}
+	assertCachedPublicIPs(t, svc, "N/A", "N/A")
 }
 
 // publicIPTestTransport keeps clock-driven tests entirely off the network.
